@@ -17,6 +17,7 @@ Input states tested:
 Dependencies: qutip, numpy, matplotlib
 """
 
+from qutip import ptrace
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import TwoSlopeNorm
@@ -28,10 +29,10 @@ import qutip as qt
 # CONFIGURATION
 # ══════════════════════════════════════════
 N = 10               # Fock-space truncation (N^4 = 10000 total dim)
-ALPHA = 0.5 + 0.0j  # Coherent / cat state amplitude
-R_SQ = 0.8           # Squeezing parameter for TMSV
-ETA = 0.85           # Detector efficiency
-R_HOMODYNE = 2.0     # Squeezing for homodyne approximation
+ALPHA = 1.0 + 0.0j  # Coherent / cat state amplitude
+R_SQ = 1.0          # Squeezing parameter for TMSV
+ETA = 1.0           # Detector efficiency
+R_HOMODYNE = 1.0     # Squeezing for homodyne approximation
 XVEC = np.linspace(-4, 4, 150)
 
 print("=" * 60)
@@ -101,7 +102,7 @@ BS_loss = (theta_loss * (a0.dag() * a_env - a0 * a_env.dag())).expm()
 # Homodyne approximate eigenstates
 approx_x0 = qt.squeeze(N, R_HOMODYNE) * qt.basis(N, 0)
 approx_p0 = qt.squeeze(N, -R_HOMODYNE) * qt.basis(N, 0)
-proj_00 = qt.tensor(qt.ket2dm(approx_x0), qt.ket2dm(approx_p0), qt.qeye(N))
+proj_00 = qt.tensor(qt.ket2dm(approx_p0), qt.ket2dm(approx_x0), qt.qeye(N))
 
 # EPR reduced state (same for all inputs)
 vac4 = qt.tensor(qt.basis(N, 0), qt.basis(N, 0), qt.basis(N, 0), qt.basis(N, 0))
@@ -134,13 +135,13 @@ def _fidelity_scan(rho_sys, rho_target, n_grid=5):
             D_p = qt.displace(N, 1j * p_m)
             meas_x = D_x * approx_x0
             meas_p = D_p * approx_p0
-            proj = qt.tensor(qt.ket2dm(meas_x), qt.ket2dm(meas_p), qt.qeye(N))
+            proj = qt.tensor(qt.ket2dm(meas_p), qt.ket2dm(meas_x), qt.qeye(N))
             rho_proj = proj * rho_sys * proj.dag()
             prob = rho_proj.tr().real
             if prob < 1e-15:
                 continue
-            rho_bob = (rho_proj / prob).ptrace(2)
-            beta = np.sqrt(2) * x_m - 1j * np.sqrt(2) * p_m
+            rho_bob = (rho_proj/prob).ptrace(2)
+            beta = -np.sqrt(2) * x_m + 1j * np.sqrt(2) * p_m
             D_corr = qt.displace(N, beta)
             rho_bob_corr = D_corr * rho_bob * D_corr.dag()
             fid = qt.fidelity(rho_target, rho_bob_corr) ** 2
